@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Dashboard - Marcador</title>
+    <style>
+        :root { --bg: #0b0f19; --card: #161e2e; --accent: #3b82f6; --text: #e2e8f0; --border: #2d3748; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 950px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 15px 25px; border-radius: 12px; margin-bottom: 20px; border-left: 5px solid var(--accent); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .header h1 { margin: 0; font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: white;}
+        .status-pill { background: #22c55e; color: #000; font-weight: 900; padding: 8px 20px; border-radius: 30px; font-size: 14px; }
+
+        .grid-master { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 25px; }
+        @media (max-width: 768px) { .grid-master { grid-template-columns: 1fr; } }
+
+        .card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+        .card-title { text-align: center; margin-top: 0; color: #94a3b8; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+        input[type="text"], input[type="number"], select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: white; padding: 12px; border-radius: 8px; font-size: 16px; margin-bottom: 12px; box-sizing: border-box; transition: 0.3s; }
+        input[type="text"]:focus { border-color: var(--accent); outline: none; }
+        
+        .upload-box { background: #1a202c; border: 1px dashed #4a5568; padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 12px; }
+        .upload-box input[type="file"] { width: 100%; color: #a0aec0; font-size: 13px; }
+        
+        .color-picker { width: 100%; height: 50px; border: none; border-radius: 8px; cursor: pointer; background: transparent; margin-bottom: 15px; }
+
+        .score-giant { font-size: 70px; font-weight: 900; text-align: center; margin: 10px 0; text-shadow: 0 0 20px rgba(255,255,255,0.1); }
+        
+        button { cursor: pointer; border: none; font-weight: bold; transition: 0.2s; border-radius: 8px; color: white; }
+        button:active { transform: scale(0.95); }
+        .btn-row { display: flex; gap: 10px; }
+        .btn-flex { flex: 1; padding: 15px; font-size: 18px; }
+        
+        .bg-blue { background: var(--accent); } .bg-green { background: #22c55e; } .bg-red { background: #ef4444; } .bg-dark { background: #334155; } .bg-yellow { background: #eab308; color: black; }
+        
+        .global-section { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; margin-top: 15px; border: 1px solid #334155; }
+        .save-bar { background: linear-gradient(90deg, #2563eb, #3b82f6); width: 100%; padding: 18px; font-size: 18px; text-transform: uppercase; letter-spacing: 2px; box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4); margin-bottom: 25px; }
+
+        .time-display { font-size: 60px; font-weight: 900; text-align: center; color: #f8fafc; letter-spacing: 2px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🎙️ Estudio de Transmisión</h1>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button class="bg-dark" style="padding: 10px 20px;" onclick="toggleScoreboard(false)">Ocultar Marcador</button>
+            <button class="bg-blue" style="padding: 10px 20px;" onclick="toggleScoreboard(true)">Mostrar Marcador</button>
+            <div class="status-pill" id="onAirStatus">EN VIVO</div>
+        </div>
+    </div>
+
+    <!-- Controles de Equipos -->
+    <div class="grid-master">
+        <!-- LOCAL -->
+        <div class="card" style="border-top: 4px solid #3b82f6;">
+            <h3 class="card-title">Equipo Local</h3>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="homeName" maxlength="3" placeholder="Siglas" style="flex: 1; text-align: center; font-weight: 900;">
+                <input type="text" id="homeFullName" placeholder="Nombre Completo" style="flex: 2;">
+            </div>
+            
+            <div class="upload-box">
+                <label style="font-size: 12px; color: #a0aec0; display: block; margin-bottom: 5px;">Subir Escudo (PNG Transparente):</label>
+                <input type="file" id="homeLogoFile" accept="image/png">
+            </div>
+            <input type="color" class="color-picker" id="homeColor" value="#3b82f6">
+            
+            <div class="score-giant" id="homeScoreDisplay">0</div>
+            <div class="btn-row">
+                <button class="btn-flex bg-dark" onclick="changeScore('home', -1)">-1</button>
+                <button class="btn-flex bg-green" style="flex: 2;" onclick="changeScore('home', 1)">⚽ SUMAR GOL</button>
+            </div>
+
+            <div class="global-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="color: #cbd5e1; font-weight: bold;">Rojas 🟥</span>
+                    <div>
+                        <button class="bg-dark" style="padding: 5px 15px;" onclick="changeCards('home', -1)">-</button>
+                        <span id="homeRedsDisplay" style="font-size: 18px; font-weight: bold; margin: 0 15px;">0</span>
+                        <button class="bg-red" style="padding: 5px 15px;" onclick="changeCards('home', 1)">+</button>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: #eab308; font-weight: bold;">Global 🏆</span>
+                    <div style="display: flex; align-items: center;">
+                        <button class="bg-dark" style="padding: 5px 12px;" onclick="changeScore('homeGlobal', -1)">-1</button>
+                        <span id="homeGlobalDisplay" style="font-size: 22px; font-weight: bold; margin: 0 15px; color:#eab308;">0</span>
+                        <button class="bg-yellow" style="padding: 5px 12px;" onclick="changeScore('homeGlobal', 1)">+1</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VISITANTE -->
+        <div class="card" style="border-top: 4px solid #ef4444;">
+            <h3 class="card-title">Equipo Visitante</h3>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="awayName" maxlength="3" placeholder="Siglas" style="flex: 1; text-align: center; font-weight: 900;">
+                <input type="text" id="awayFullName" placeholder="Nombre Completo" style="flex: 2;">
+            </div>
+            
+            <div class="upload-box">
+                <label style="font-size: 12px; color: #a0aec0; display: block; margin-bottom: 5px;">Subir Escudo (PNG Transparente):</label>
+                <input type="file" id="awayLogoFile" accept="image/png">
+            </div>
+            <input type="color" class="color-picker" id="awayColor" value="#ef4444">
+            
+            <div class="score-giant" id="awayScoreDisplay">0</div>
+            <div class="btn-row">
+                <button class="btn-flex bg-dark" onclick="changeScore('away', -1)">-1</button>
+                <button class="btn-flex bg-green" style="flex: 2;" onclick="changeScore('away', 1)">⚽ SUMAR GOL</button>
+            </div>
+
+            <div class="global-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span style="color: #cbd5e1; font-weight: bold;">Rojas 🟥</span>
+                    <div>
+                        <button class="bg-dark" style="padding: 5px 15px;" onclick="changeCards('away', -1)">-</button>
+                        <span id="awayRedsDisplay" style="font-size: 18px; font-weight: bold; margin: 0 15px;">0</span>
+                        <button class="bg-red" style="padding: 5px 15px;" onclick="changeCards('away', 1)">+</button>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="color: #eab308; font-weight: bold;">Global 🏆</span>
+                    <div style="display: flex; align-items: center;">
+                        <button class="bg-dark" style="padding: 5px 12px;" onclick="changeScore('awayGlobal', -1)">-1</button>
+                        <span id="awayGlobalDisplay" style="font-size: 22px; font-weight: bold; margin: 0 15px; color:#eab308;">0</span>
+                        <button class="bg-yellow" style="padding: 5px 12px;" onclick="changeScore('awayGlobal', 1)">+1</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Guardado Central -->
+    <div style="display: flex; gap: 15px; margin-bottom: 25px;">
+        <button class="save-bar" onclick="updateTeamInfo()">💾 ENVIAR NOMBRES, COLORES Y LOGOS A PANTALLA</button>
+        <label style="background: #eab308; color: black; font-weight: bold; padding: 0 20px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; height: 57px;">
+            <input type="checkbox" id="showGlobalToggle" onchange="toggleGlobal()" style="width: 20px; height: 20px;"> VER GLOBAL
+        </label>
+        <div style="display: flex; flex-direction: column; justify-content: center; background: #1e293b; padding: 0 15px; border-radius: 8px; border: 1px solid #334155;">
+            <label style="font-size: 11px; color:#94a3b8;">Color Base</label>
+            <input type="color" id="mainColor" value="#0f172a" style="border:none; background:transparent; width: 40px; height: 30px; cursor:pointer; padding:0; margin:0;">
+        </div>
+    </div>
+
+    <!-- Reloj y Cambios -->
+    <div class="grid-master">
+        <div class="card">
+            <h3 class="card-title">⏱️ Control de Reloj</h3>
+            <div class="time-display" id="timerDisplay">00:00</div>
+            <div class="btn-row" style="margin-bottom: 20px;">
+                <button class="btn-flex bg-blue" onclick="timerAction('start')">▶ INICIAR</button>
+                <button class="btn-flex bg-yellow" onclick="timerAction('pause')">⏸ PAUSA</button>
+                <button class="btn-flex bg-dark" onclick="timerAction('reset')">⏹ RESET</button>
+            </div>
+            
+            <div style="display: flex; gap: 15px;">
+                <!-- Fijar Minuto -->
+                <div style="flex: 1; background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155;">
+                    <label style="display: block; font-size: 13px; color: #94a3b8; margin-bottom: 10px;">Fijar Minuto:</label>
+                    <div style="display: flex; gap: 10px; height: 45px;">
+                        <input type="number" id="manualMinute" placeholder="45" style="width: 80px; text-align: center; font-size: 20px; font-weight: 900; margin: 0; background: #0b0f19; padding: 5px;">
+                        <button class="bg-blue" style="flex: 1;" onclick="setManualTime()">Ir al minuto</button>
+                    </div>
+                </div>
+                <!-- Tiempo Agregado -->
+                <div style="flex: 1; background: rgba(239, 68, 68, 0.1); padding: 15px; border-radius: 8px; border: 1px solid rgba(239,68,68,0.3);">
+                    <label style="display: block; font-size: 13px; color: #ef4444; font-weight: bold; margin-bottom: 10px;">Tiempo Agregado (+):</label>
+                    <div style="display: flex; gap: 10px; height: 45px;">
+                        <input type="number" id="addedTime" placeholder="3" style="width: 80px; text-align: center; font-size: 20px; font-weight: 900; margin: 0; background: #0b0f19; padding: 5px; color: #ef4444;">
+                        <button class="bg-red" style="flex: 1;" onclick="setAddedTime()">Mostrar</button>
+                        <button class="bg-dark" style="flex: 1;" onclick="clearAddedTime()">Ocultar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title">🔄 Lanzador de Sustituciones</h3>
+            <select id="subTeamSelect" style="font-weight: bold; font-size: 18px; text-align: center;">
+                <option value="home">EQUIPO LOCAL</option>
+                <option value="away">EQUIPO VISITANTE</option>
+            </select>
+            
+            <div style="display: flex; gap: 15px; margin-top: 10px;">
+                <div style="flex: 1; background: rgba(239, 68, 68, 0.1); padding: 15px; border-radius: 8px; border: 1px solid rgba(239,68,68,0.3);">
+                    <h4 style="color: #ef4444; margin: 0 0 10px 0; text-align: center;">⬇ SALE</h4>
+                    <input type="text" id="outPlayerNumber" placeholder="Dorsal (Ej: 10)">
+                    <input type="text" id="outPlayerName" placeholder="Apellido (Ej: PEREZ)">
+                </div>
+                <div style="flex: 1; background: rgba(34, 197, 94, 0.1); padding: 15px; border-radius: 8px; border: 1px solid rgba(34,197,94,0.3);">
+                    <h4 style="color: #22c55e; margin: 0 0 10px 0; text-align: center;">⬆ ENTRA</h4>
+                    <input type="text" id="inPlayerNumber" placeholder="Dorsal (Ej: 9)">
+                    <input type="text" id="inPlayerName" placeholder="Apellido (Ej: GOMEZ)">
+                </div>
+            </div>
+            <button class="bg-blue" style="width: 100%; margin-top: 15px; padding: 18px; font-size: 18px; font-weight: 900; letter-spacing: 1px;" onclick="launchSubstitution()">LANZAR GRÁFICO A PANTALLA</button>
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    let currentState = { homeScore: 0, awayScore: 0, homeGlobalScore: 0, awayGlobalScore: 0, homeReds: 0, awayReds: 0 };
+    let primeraCarga = true;
+    let homeLogoBase64 = '';
+    let awayLogoBase64 = '';
+
+    function compressImage(file, callback) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const MAX_SIZE = 150;
+                let width = img.width, height = img.height;
+                if (width > height) { if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; } } 
+                else { if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; } }
+                canvas.width = width; canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                callback(canvas.toDataURL('image/png')); 
+            }
+            img.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    }
+
+    document.getElementById('homeLogoFile').addEventListener('change', e => { if(e.target.files[0]) compressImage(e.target.files[0], b64 => homeLogoBase64 = b64); });
+    document.getElementById('awayLogoFile').addEventListener('change', e => { if(e.target.files[0]) compressImage(e.target.files[0], b64 => awayLogoBase64 = b64); });
+
+    socket.on('stateUpdate', (state) => {
+        currentState = state;
+        document.getElementById('homeScoreDisplay').innerText = state.homeScore;
+        document.getElementById('awayScoreDisplay').innerText = state.awayScore;
+        document.getElementById('homeGlobalDisplay').innerText = state.homeGlobalScore || 0;
+        document.getElementById('awayGlobalDisplay').innerText = state.awayGlobalScore || 0;
+        document.getElementById('homeRedsDisplay').innerText = state.homeReds;
+        document.getElementById('awayRedsDisplay').innerText = state.awayReds;
+        document.getElementById('showGlobalToggle').checked = state.showGlobal || false;
+
+        const statusIndicator = document.getElementById('onAirStatus');
+        if (state.showScoreboard) { statusIndicator.innerText = "EN PANTALLA 🟢"; statusIndicator.style.background = "#22c55e"; } 
+        else { statusIndicator.innerText = "OCULTO 🔴"; statusIndicator.style.background = "#ef4444"; }
+
+        if (primeraCarga) {
+            if(state.homeName !== 'LOC') document.getElementById('homeName').value = state.homeName;
+            if(state.awayName !== 'VIS') document.getElementById('awayName').value = state.awayName;
+            if(state.homeFullName !== 'EQUIPO LOCAL') document.getElementById('homeFullName').value = state.homeFullName;
+            if(state.awayFullName !== 'EQUIPO VISITANTE') document.getElementById('awayFullName').value = state.awayFullName;
+            try { document.getElementById('mainColor').value = state.mainColor || '#0f172a'; } catch(e){}
+            try { document.getElementById('homeColor').value = state.homeColor || '#3b82f6'; } catch(e){}
+            try { document.getElementById('awayColor').value = state.awayColor || '#ef4444'; } catch(e){}
+            primeraCarga = false;
+        }
+    });
+
+    socket.on('updateTimer', (time) => {
+        const m = String(time.minutes).padStart(2, '0'); const s = String(time.seconds).padStart(2, '0');
+        document.getElementById('timerDisplay').innerText = `${m}:${s}`;
+    });
+
+    function toggleScoreboard(isVisible) { socket.emit('toggleScoreboard', isVisible); }
+
+    function toggleGlobal() {
+        socket.emit('updateScore', {
+            homeScore: currentState.homeScore, awayScore: currentState.awayScore,
+            homeGlobalScore: currentState.homeGlobalScore || 0, awayGlobalScore: currentState.awayGlobalScore || 0,
+            showGlobal: document.getElementById('showGlobalToggle').checked
+        });
+    }
+
+    function changeScore(team, amount) {
+        if (team === 'home') currentState.homeScore = Math.max(0, currentState.homeScore + amount);
+        if (team === 'away') currentState.awayScore = Math.max(0, currentState.awayScore + amount);
+        if (team === 'homeGlobal') currentState.homeGlobalScore = Math.max(0, (currentState.homeGlobalScore || 0) + amount);
+        if (team === 'awayGlobal') currentState.awayGlobalScore = Math.max(0, (currentState.awayGlobalScore || 0) + amount);
+        
+        socket.emit('updateScore', { 
+            homeScore: currentState.homeScore, awayScore: currentState.awayScore,
+            homeGlobalScore: currentState.homeGlobalScore || 0, awayGlobalScore: currentState.awayGlobalScore || 0,
+            showGlobal: document.getElementById('showGlobalToggle').checked
+        });
+    }
+
+    function changeCards(team, amount) {
+        if(team === 'home') currentState.homeReds = Math.max(0, currentState.homeReds + amount);
+        if(team === 'away') currentState.awayReds = Math.max(0, currentState.awayReds + amount);
+        socket.emit('updateCards', { homeReds: currentState.homeReds, awayReds: currentState.awayReds });
+    }
+
+    function updateTeamInfo() {
+        const hName = document.getElementById('homeName').value.toUpperCase().slice(0, 3) || 'LOC';
+        const aName = document.getElementById('awayName').value.toUpperCase().slice(0, 3) || 'VIS';
+        const data = {
+            mainColor: document.getElementById('mainColor').value,
+            homeName: hName,
+            homeFullName: document.getElementById('homeFullName').value.toUpperCase(),
+            awayName: aName,
+            awayFullName: document.getElementById('awayFullName').value.toUpperCase(),
+            homeColor: document.getElementById('homeColor').value,
+            awayColor: document.getElementById('awayColor').value
+        };
+        if(homeLogoBase64) data.homeLogo = homeLogoBase64;
+        if(awayLogoBase64) data.awayLogo = awayLogoBase64;
+        socket.emit('updateTeamInfo', data);
+        
+        // Actualizar nombres en el select de cambios
+        const select = document.getElementById('subTeamSelect');
+        select.options[0].text = hName;
+        select.options[1].text = aName;
+    }
+
+    function timerAction(action) { socket.emit('timerControl', { action }); }
+    function setManualTime() { socket.emit('timerControl', { action: 'set', minutes: parseInt(document.getElementById('manualMinute').value) }); }
+    function setAddedTime() { 
+        const added = parseInt(document.getElementById('addedTime').value) || 0;
+        socket.emit('updateAddedTime', added); 
+    }
+    function clearAddedTime() { 
+        document.getElementById('addedTime').value = '';
+        socket.emit('updateAddedTime', 0); 
+    }
+
+    function launchSubstitution() {
+        socket.emit('triggerSubstitution', {
+            team: document.getElementById('subTeamSelect').value,
+            outNumber: document.getElementById('outPlayerNumber').value, outName: document.getElementById('outPlayerName').value.toUpperCase(),
+            inNumber: document.getElementById('inPlayerNumber').value, inName: document.getElementById('inPlayerName').value.toUpperCase()
+        });
+        document.getElementById('outPlayerNumber').value = ''; document.getElementById('outPlayerName').value = '';
+        document.getElementById('inPlayerNumber').value = ''; document.getElementById('inPlayerName').value = '';
+    }
+</script>
+</body>
+</html>

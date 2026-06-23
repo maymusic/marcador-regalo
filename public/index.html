@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Marcador Premium - Tamaño MAX</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; background-color: transparent; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+
+        .scoreboard-wrapper {
+            position: absolute; top: 45px; left: 60px; display: flex; flex-direction: column; gap: 5px;
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0; transform: translateY(-100px);
+        }
+        .scoreboard-wrapper.show { opacity: 1; transform: translateY(0); }
+
+        .main-bar { display: flex; align-items: center; height: 70px; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5)); position: relative; z-index: 5; }
+
+        .team-box { 
+            height: 100%; display: flex; align-items: center; justify-content: center; padding: 0 25px;
+            font-size: 34px; font-weight: 900; color: white; letter-spacing: 2px; min-width: 140px;
+            background: #11141a; position: relative; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .team-box.home { clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%); padding-right: 40px; border-left: 8px solid var(--home-color, #3b82f6); }
+        .team-box.away { clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%); padding-left: 40px; border-right: 8px solid var(--away-color, #ef4444); margin-left: -20px; }
+
+        .logo { width: 45px; height: 45px; object-fit: contain; margin: 0 12px; filter: drop-shadow(0 2px 6px rgba(255,255,255,0.2)); display: none; }
+
+        .score-box {
+            height: 100%; background: #ffffff; color: #0f172a; font-size: 45px; font-weight: 900;
+            display: flex; align-items: center; justify-content: center; min-width: 130px; padding: 0 15px;
+            clip-path: polygon(15% 0, 85% 0, 100% 100%, 0 100%); margin-left: -20px; z-index: 10;
+            font-variant-numeric: tabular-nums; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+        }
+
+        .timer-box {
+            height: 100%; background: var(--main-color, #0f172a); border-bottom: 5px solid var(--home-color, #3b82f6);
+            color: white; font-size: 34px; font-weight: bold; display: flex; align-items: center; justify-content: center;
+            padding: 0 35px 0 45px; margin-left: -20px; clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%);
+            font-variant-numeric: tabular-nums; min-width: 160px;
+        }
+
+        /* NUEVO DISEÑO: Tiempo agregado desplegable hacia abajo */
+        .added-time-pill {
+            position: absolute; right: 20px; bottom: -35px; background: #ef4444; color: white;
+            font-size: 24px; font-weight: 900; padding: 4px 20px; border-radius: 0 0 8px 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); opacity: 0; transform: translateY(-20px); 
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: -1;
+        }
+        .added-time-pill.show { opacity: 1; transform: translateY(0); }
+
+        .global-bar {
+            background: rgba(15, 23, 42, 0.95); font-size: 16px; font-weight: bold; color: #cbd5e1;
+            padding: 6px 20px; border-radius: 0 0 8px 8px; align-self: flex-start; margin-left: 15px; 
+            width: fit-content; max-height: 0; overflow: hidden; transition: max-height 0.5s ease;
+        }
+        .global-bar.show { max-height: 40px; padding: 6px 20px; }
+
+        .red-card-dot { width: 10px; height: 16px; background: #ef4444; border-radius: 3px; display: inline-block; margin: 0 6px; box-shadow: 0 0 10px #ef4444; animation: blink 1.5s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        .goal-banner {
+            position: absolute; top: 0; left: 5px; height: 65px; width: calc(100% - 10px);
+            background: linear-gradient(90deg, transparent, var(--goal-color, #3b82f6), transparent);
+            z-index: -2; display: flex; align-items: center; justify-content: center;
+            font-size: 32px; font-weight: 900; color: white; letter-spacing: 8px;
+            transform: translateY(0); opacity: 0; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 8px; text-shadow: 0 3px 6px rgba(0,0,0,0.6);
+        }
+        .goal-banner.animate { transform: translateY(72px); opacity: 1; animation: pulseGlow 0.8s infinite alternate; }
+        @keyframes pulseGlow { from { filter: brightness(1); } to { filter: brightness(1.4); box-shadow: 0 0 20px var(--goal-color); } }
+
+        .sub-overlay {
+            position: absolute; top: 130px; left: 60px; display: flex; align-items: center;
+            background: rgba(17, 20, 26, 0.95); border-left: 8px solid #6f42c1; border-radius: 8px;
+            filter: drop-shadow(0 15px 25px rgba(0,0,0,0.6)); overflow: hidden;
+            opacity: 0; transform: translateX(-50px); transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1); height: 80px;
+        }
+        .sub-overlay.show { opacity: 1; transform: translateX(0); }
+        .sub-team-tag { background: var(--sub-team-color, #3b82f6); color: white; font-weight: 900; padding: 0 25px; height: 100%; display: flex; align-items: center; font-size: 24px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);}
+        .sub-players-box { display: flex; flex-direction: column; justify-content: center; padding: 0 25px; color: white; }
+        .sub-line { display: flex; align-items: center; font-size: 18px; font-weight: bold; gap: 12px; margin: 3px 0; }
+        .sub-num { font-weight: 900; padding: 2px 8px; border-radius: 4px; font-size: 16px; }
+        .sub-out .sub-num { background: rgba(239, 64, 64, 0.2); color: #ef4444; }
+        .sub-in .sub-num { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+    </style>
+</head>
+<body>
+
+    <div class="scoreboard-wrapper" id="scoreWrapper">
+        <div class="main-bar">
+            <div class="team-box home" id="homeBox">
+                <span id="lblHomeReds"></span>
+                <img id="imgHomeLogo" class="logo" src="">
+                <span id="lblHomeName">LOC</span>
+            </div>
+            
+            <div class="score-box">
+                <span id="lblHomeScore">0</span>:<span id="lblAwayScore">0</span>
+            </div>
+
+            <div class="team-box away" id="awayBox">
+                <span id="lblAwayName">VIS</span>
+                <img id="imgAwayLogo" class="logo" src="">
+                <span id="lblAwayReds"></span>
+            </div>
+
+            <div class="timer-box" id="timerBox">
+                <span id="lblTime">00:00</span>
+            </div>
+
+            <!-- TIEMPO AGREGADO MOVIDO AFUERA DEL RELOJ (para que no se corte) -->
+            <div class="added-time-pill" id="pillAddedTime">+0</div>
+            
+            <!-- GOOL MOVIDO AFUERA -->
+            <div class="goal-banner" id="goalBanner">¡GOOOL!</div>
+        </div>
+
+        <div class="global-bar" id="globalBar">
+            GLOBAL: <span id="lblHomeGlobal">0</span> - <span id="lblAwayGlobal">0</span>
+        </div>
+    </div>
+
+    <!-- Módulo de Cambios -->
+    <div class="sub-overlay" id="subOverlay">
+        <div class="sub-team-tag" id="subTeamTag">LOC</div>
+        <div class="sub-players-box">
+            <div class="sub-line sub-out">
+                <span class="sub-num" id="subOutNum">10</span>
+                <span style="color: #ef4444;">⬇</span>
+                <span id="subOutName">PÉREZ</span>
+            </div>
+            <div class="sub-line sub-in">
+                <span class="sub-num" id="subInNum">9</span>
+                <span style="color: #22c55e;">⬆</span>
+                <span id="subInName">GÓMEZ</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let currentHomeScore = 0, currentAwayScore = 0;
+        let subTimeout;
+
+        socket.on('stateUpdate', (state) => {
+            const wrapper = document.getElementById('scoreWrapper');
+            if (state.showScoreboard) wrapper.classList.add('show');
+            else wrapper.classList.remove('show');
+
+            document.getElementById('lblHomeName').innerText = state.homeName;
+            document.getElementById('lblAwayName').innerText = state.awayName;
+            document.documentElement.style.setProperty('--home-color', state.homeColor);
+            document.documentElement.style.setProperty('--away-color', state.awayColor);
+            document.documentElement.style.setProperty('--main-color', state.mainColor);
+
+            if(state.homeScore > currentHomeScore) triggerGoalAnimation(state.homeColor);
+            if(state.awayScore > currentAwayScore) triggerGoalAnimation(state.awayColor);
+            
+            currentHomeScore = state.homeScore;
+            currentAwayScore = state.awayScore;
+            document.getElementById('lblHomeScore').innerText = state.homeScore;
+            document.getElementById('lblAwayScore').innerText = state.awayScore;
+
+            renderReds('lblHomeReds', state.homeReds);
+            renderReds('lblAwayReds', state.awayReds);
+
+            // Tiempos Agregados
+            const pill = document.getElementById('pillAddedTime');
+            if (state.addedTime > 0) { 
+                pill.innerText = `+${state.addedTime}`; 
+                pill.classList.add('show'); 
+            } else { 
+                pill.classList.remove('show'); 
+            }
+
+            const globalBar = document.getElementById('globalBar');
+            if (state.showGlobal) {
+                document.getElementById('lblHomeGlobal').innerText = state.homeGlobalScore;
+                document.getElementById('lblAwayGlobal').innerText = state.awayGlobalScore;
+                globalBar.classList.add('show');
+            } else { globalBar.classList.remove('show'); }
+
+            const hLogo = document.getElementById('imgHomeLogo');
+            if(state.homeLogo && state.homeLogo.length > 50) { hLogo.src = state.homeLogo; hLogo.style.display = 'block'; } else { hLogo.style.display = 'none'; }
+            
+            const aLogo = document.getElementById('imgAwayLogo');
+            if(state.awayLogo && state.awayLogo.length > 50) { aLogo.src = state.awayLogo; aLogo.style.display = 'block'; } else { aLogo.style.display = 'none'; }
+        });
+
+        socket.on('updateTimer', (time) => {
+            const m = String(time.minutes).padStart(2, '0');
+            const s = String(time.seconds).padStart(2, '0');
+            document.getElementById('lblTime').innerText = `${m}:${s}`;
+        });
+
+        socket.on('showSubstitution', (data) => {
+            clearTimeout(subTimeout);
+            document.getElementById('subTeamTag').innerText = data.team === 'home' ? document.getElementById('lblHomeName').innerText : document.getElementById('lblAwayName').innerText;
+            document.documentElement.style.setProperty('--sub-team-color', data.team === 'home' ? 'var(--home-color)' : 'var(--away-color)');
+            
+            document.getElementById('subOutNum').innerText = data.outNumber;
+            document.getElementById('subOutName').innerText = data.outName;
+            document.getElementById('subInNum').innerText = data.inNumber;
+            document.getElementById('subInName').innerText = data.inName;
+
+            const overlay = document.getElementById('subOverlay');
+            overlay.classList.add('show');
+            subTimeout = setTimeout(() => { overlay.classList.remove('show'); }, 8000); 
+        });
+
+        function triggerGoalAnimation(color) {
+            const banner = document.getElementById('goalBanner');
+            document.documentElement.style.setProperty('--goal-color', color);
+            banner.classList.add('animate');
+            setTimeout(() => { banner.classList.remove('animate'); }, 6000);
+        }
+
+        function renderReds(containerId, count) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            for(let i=0; i<count; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'red-card-dot';
+                container.appendChild(dot);
+            }
+        }
+    </script>
+</body>
+</html>
